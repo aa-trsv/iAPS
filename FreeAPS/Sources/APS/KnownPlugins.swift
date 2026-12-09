@@ -1,3 +1,4 @@
+import AidexKit
 import CGMBLEKit
 import EversenseKit
 import Foundation
@@ -15,7 +16,8 @@ import OttaiKit
 enum KnownPlugins {
     static func allowCalibrations(for cgmManager: CGMManager) -> Bool {
         cgmManager.pluginIdentifier == LibreTransmitterManagerV3.pluginIdentifier ||
-            cgmManager.pluginIdentifier == LibreLoopCGMManager.pluginIdentifier
+            cgmManager.pluginIdentifier == LibreLoopCGMManager.pluginIdentifier ||
+            cgmManager.pluginIdentifier == AidexCGMManager.pluginIdentifier
     }
 
     static func glucoseUploadingAvailable(for cgmManager: CGMManager) -> Bool {
@@ -42,8 +44,18 @@ enum KnownPlugins {
         case EversenseCGMManager
             .pluginIdentifier: (((cgmManager as? EversenseCGMManager)?.state.is365 ?? false) ? 365 : 180) * secondsOfDay
         case OttaiCGMManager.pluginIdentifier: ottaiSessionSpan(cgmManager as? OttaiCGMManager)
+        case AidexCGMManager.pluginIdentifier: aidexSessionSpan(cgmManager as? AidexCGMManager)
         default: nil
         }
+    }
+
+    /// Session length of an AiDEX / LinX / LumiFlex sensor: activation to the sensor-reported
+    /// expiry (wearDays) once known; unknown until the sensor reports its startup info.
+    private static func aidexSessionSpan(_ manager: AidexCGMManager?) -> TimeInterval? {
+        guard let start = manager?.sessionStartDate, let expires = manager?.sessionExpiresAt else {
+            return nil
+        }
+        return expires.timeIntervalSince(start)
     }
 
     /// Session length of an Ottai / Syai sensor: activation to cloud-rated expiry when known,
@@ -87,6 +99,8 @@ enum KnownPlugins {
             return (cgmManager as? EversenseCGMManager)?.state.activatedAt
         case OttaiCGMManager.pluginIdentifier:
             return (cgmManager as? OttaiCGMManager)?.sessionStartDate
+        case AidexCGMManager.pluginIdentifier:
+            return (cgmManager as? AidexCGMManager)?.sessionStartDate
         default:
             return nil
         }
@@ -116,6 +130,7 @@ enum KnownPlugins {
         case LibreLoopCGMManager.pluginIdentifier: return "libre3"
         case NightscoutRemoteCGM.pluginIdentifier: return "nightscout"
         case OttaiCGMManager.pluginIdentifier: return "ottai"
+        case AidexCGMManager.pluginIdentifier: return "aidex"
         case MockCGMManager.pluginIdentifier: return "simulator"
         case MinimedPumpManager.pluginIdentifier: return "enlite"
         case AppGroupCGM.pluginIdentifier:

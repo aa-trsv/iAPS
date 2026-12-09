@@ -29,6 +29,9 @@
       location = "group:OttaiKit/OttaiKit.xcodeproj">
    </FileRef>
    <FileRef
+      location = "group:AidexKit/AidexKit.xcodeproj">
+   </FileRef>
+   <FileRef
       location = "group:EversenseKit/EversenseKit.xcodeproj">
    </FileRef>
    <FileRef
