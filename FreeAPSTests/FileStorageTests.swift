@@ -1,4 +1,5 @@
 @testable import FreeAPS
+import Swinject
 import XCTest
 
 class FileStorageTests: XCTestCase {
@@ -15,6 +16,34 @@ class FileStorageTests: XCTestCase {
 
     override func tearDownWithError() throws {
         // Put teardown code here. This method is called after the invocation of each test method in the class.
+    }
+
+    func testOttaiCalibrationsSurviveReconnectAndResetOnReplacement() throws {
+        let file = "tests/ottai-calibration-\(UUID().uuidString).json"
+        defer { fileStorage.remove(file) }
+        let container = Container()
+        container.register(FileStorage.self) { _ in self.fileStorage }
+        container.register(FreeAPS.NotificationCenter.self) { _ in Foundation.NotificationCenter() }
+        let service = BaseCalibrationService(resolver: container, calibrationFile: file)
+        service.addCalibration(Calibration(x: 100, y: 90))
+        service.selectSensor(ottaiSensorID: "A")
+        XCTAssertTrue(service.calibrations.isEmpty)
+        let point = Calibration(x: 100, y: 115, ottaiSensorID: "A")
+        service.addCalibration(point)
+        service.selectSensor(ottaiSensorID: "A")
+        XCTAssertEqual(service.calibrate(value: 100, ottaiSensorID: "A"), 115)
+
+        let restored = BaseCalibrationService(resolver: container, calibrationFile: file)
+        restored.selectSensor(ottaiSensorID: "A")
+        XCTAssertEqual(restored.calibrations.map(\.id), [point.id])
+        XCTAssertEqual(restored.calibrate(value: 100, ottaiSensorID: "A"), 115)
+
+        XCTAssertEqual(restored.calibrate(value: 100, ottaiSensorID: "B"), 100)
+        restored.selectSensor(ottaiSensorID: "B")
+        restored.addCalibration(point)
+        XCTAssertTrue(restored.calibrations.isEmpty)
+        XCTAssertEqual(restored.calibrate(value: 100, ottaiSensorID: "B"), 100)
+        XCTAssertTrue(try XCTUnwrap(fileStorage.retrieve(file, as: [Calibration].self)).isEmpty)
     }
 
     /// Every stored setting must survive a save and a reload: `FreeAPSSettings` decodes key by key (to accept

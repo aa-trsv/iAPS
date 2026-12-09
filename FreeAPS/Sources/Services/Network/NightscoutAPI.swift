@@ -524,6 +524,7 @@ extension NightscoutAPI {
             glucose.map {
                 var entry = $0
                 entry.unfiltered = nil
+                entry.ottaiSensorID = nil
                 return entry
             }
         )

@@ -329,22 +329,26 @@ final class BaseDeviceDataManager: Injectable, DeviceDataManager {
 //        debug(.deviceManager, "Process CGM Reading Result launched")
         switch readingResult {
         case let .newData(values):
+            let ottaiSensorID = KnownPlugins.ottaiSensorID(for: cgmManager)
             var sessionStart: Date?
             var allowCalibrations: Bool
             if let cgmManager = cgmManager {
                 sessionStart = KnownPlugins.sessionStart(cgmManager: cgmManager)
-                allowCalibrations = KnownPlugins.allowCalibrations(for: cgmManager) && !calibrationService.calibrations.isEmpty
+                allowCalibrations = KnownPlugins.allowCalibrations(for: cgmManager)
             } else {
                 allowCalibrations = false
             }
 
-            let bloodGlucose = values.map { newGlucoseSample -> BloodGlucose in
+            let bloodGlucose = values.compactMap { newGlucoseSample -> BloodGlucose? in
+                if let ottaiSensorID, newGlucoseSample.device?.localIdentifier?.uppercased() != ottaiSensorID {
+                    return nil
+                }
                 let quantity = newGlucoseSample.quantity
                 let mgdl = quantity.doubleValue(for: .milligramsPerDeciliter)
                 let uncalibrated = Int(mgdl)
 
                 let value = allowCalibrations ?
-                    Int(calibrationService.calibrate(value: mgdl)) :
+                    Int(calibrationService.calibrate(value: mgdl, ottaiSensorID: ottaiSensorID)) :
                     Int(mgdl)
 
                 let dateRoundedTo1Second = newGlucoseSample.date.roundedTo1Second
@@ -361,6 +365,7 @@ final class BaseDeviceDataManager: Injectable, DeviceDataManager {
                     glucose: value,
                     type: "sgv",
                     sessionStartDate: sessionStart,
+                    ottaiSensorID: ottaiSensorID,
                 )
             }
 
@@ -835,14 +840,16 @@ extension BaseDeviceDataManager: CGMManagerDelegate {
         }
     }
 
-    func cgmManager(_: CGMManager, hasNew readingResult: CGMReadingResult) {
+    func cgmManager(_ manager: CGMManager, hasNew readingResult: CGMReadingResult) {
         dispatchPrecondition(condition: .onQueue(processQueue))
+        guard manager === cgmManager else { return }
         // TODO: [loopkit] remove this debug log?
         debug(.deviceManager, "hasNew readingResult: \(readingResult)")
         processCGMReadingResultAndLoop(readingResult: readingResult, forceRecommendLoop: false)
     }
 
-    func cgmManager(_: LoopKit.CGMManager, hasNew events: [PersistedCgmEvent]) {
+    func cgmManager(_ manager: LoopKit.CGMManager, hasNew events: [PersistedCgmEvent]) {
+        guard manager === cgmManager else { return }
         for event in events {
             if event.type == .sensorStart {
                 // libre manager emits sensorStart when it detects a new sensor
@@ -854,6 +861,10 @@ extension BaseDeviceDataManager: CGMManagerDelegate {
 
     func cgmManagerDidUpdateState(_ manager: CGMManager) {
         dispatchPrecondition(condition: .onQueue(processQueue))
+        guard manager === cgmManager else { return }
+        if manager.isOnboarded {
+            calibrationService.selectSensor(ottaiSensorID: KnownPlugins.ottaiSensorID(for: manager))
+        }
         rawCGMManager = manager.rawValue
         appCoordinator.setShouldUploadGlucose(manager.shouldSyncToRemoteService)
         // The G7 session length (10 vs 15 days) is only known after the sensor has connected.
@@ -1029,6 +1040,10 @@ private extension BaseDeviceDataManager {
     func setupCGM() {
         dispatchPrecondition(condition: .onQueue(.main))
 
+        if let cgmManager {
+            let sensorID = KnownPlugins.ottaiSensorID(for: cgmManager)
+            calibrationService.selectSensor(ottaiSensorID: sensorID)
+        }
         cgmManager?.cgmManagerDelegate = self
         cgmManager?.delegateQueue = processQueue
 

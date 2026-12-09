@@ -17,7 +17,12 @@ enum KnownPlugins {
     static func allowCalibrations(for cgmManager: CGMManager) -> Bool {
         cgmManager.pluginIdentifier == LibreTransmitterManagerV3.pluginIdentifier ||
             cgmManager.pluginIdentifier == LibreLoopCGMManager.pluginIdentifier ||
-            cgmManager.pluginIdentifier == AidexCGMManager.pluginIdentifier
+            cgmManager.pluginIdentifier == AidexCGMManager.pluginIdentifier ||
+            cgmManager.pluginIdentifier == OttaiCGMManager.pluginIdentifier
+    }
+
+    static func ottaiSensorID(for manager: CGMManager?) -> String? {
+        (manager as? OttaiCGMManager)?.sensorId?.uppercased()
     }
 
     static func glucoseUploadingAvailable(for cgmManager: CGMManager) -> Bool {

@@ -30,6 +30,7 @@ struct BloodGlucose: JSON, Identifiable, Hashable, Codable {
         case type
         case activationDate
         case sessionStartDate
+        case ottaiSensorID
         case transmitterID
     }
 
@@ -55,6 +56,7 @@ struct BloodGlucose: JSON, Identifiable, Hashable, Codable {
         type = try container.decodeIfPresent(String.self, forKey: .type)
         activationDate = try container.decodeIfPresent(Date.self, forKey: .activationDate)
         sessionStartDate = try container.decodeIfPresent(Date.self, forKey: .sessionStartDate)
+        ottaiSensorID = try container.decodeIfPresent(String.self, forKey: .ottaiSensorID)
         transmitterID = try container.decodeIfPresent(String.self, forKey: .transmitterID)
     }
 
@@ -72,6 +74,7 @@ struct BloodGlucose: JSON, Identifiable, Hashable, Codable {
         type: String? = nil,
         activationDate: Date? = nil,
         sessionStartDate: Date? = nil,
+        ottaiSensorID: String? = nil,
         transmitterID: String? = nil
     ) {
         self._id = _id
@@ -87,6 +90,7 @@ struct BloodGlucose: JSON, Identifiable, Hashable, Codable {
         self.type = type
         self.activationDate = activationDate
         self.sessionStartDate = sessionStartDate
+        self.ottaiSensorID = ottaiSensorID
         self.transmitterID = transmitterID
     }
 
@@ -108,6 +112,7 @@ struct BloodGlucose: JSON, Identifiable, Hashable, Codable {
     let type: String?
     var activationDate: Date? = nil
     var sessionStartDate: Date? = nil
+    var ottaiSensorID: String?
     var transmitterID: String? = nil
 
     var isStateValid: Bool { sgv ?? 0 >= 39 && noise ?? 1 != 4 }

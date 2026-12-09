@@ -49,7 +49,9 @@ extension Calibrations {
                 return
             }
 
-            let calibration = Calibration(x: Double(uncalibrated), y: Double(glucose))
+            let sensorID = KnownPlugins.ottaiSensorID(for: provider.deviceManager.cgmManager)
+            guard lastGlucose.ottaiSensorID == sensorID else { return }
+            let calibration = Calibration(x: Double(uncalibrated), y: Double(glucose), ottaiSensorID: sensorID)
 
             calibrationService.addCalibration(calibration)
         }
