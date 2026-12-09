@@ -52,3 +52,6 @@
 [submodule "OttaiKit"]
 	path = OttaiKit
 	url = git@github.com:aa-trsv/OttaiKit.git
+[submodule "AidexKit"]
+	path = AidexKit
+	url = git@github.com:aa-trsv/AidexKit.git
