@@ -49,3 +49,6 @@
 	path = LibreLoop	
 	url = https://github.com/Artificial-Pancreas/LibreLoop.git	
 	branch = iaps-loop-dev
+[submodule "OttaiKit"]
+	path = OttaiKit
+	url = git@github.com:aa-trsv/OttaiKit.git
