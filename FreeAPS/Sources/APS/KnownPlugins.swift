@@ -10,6 +10,7 @@ import MinimedKit
 import MockKit
 import NightscoutRemoteCGM
 import OmnipodKit
+import OttaiKit
 
 enum KnownPlugins {
     static func allowCalibrations(for cgmManager: CGMManager) -> Bool {
@@ -40,8 +41,18 @@ enum KnownPlugins {
         case MinimedPumpManager.pluginIdentifier: 6 * secondsOfDay
         case EversenseCGMManager
             .pluginIdentifier: (((cgmManager as? EversenseCGMManager)?.state.is365 ?? false) ? 365 : 180) * secondsOfDay
+        case OttaiCGMManager.pluginIdentifier: ottaiSessionSpan(cgmManager as? OttaiCGMManager)
         default: nil
         }
+    }
+
+    /// Session length of an Ottai / Syai sensor: activation to cloud-rated expiry when known,
+    /// the 15-day default lifetime until then.
+    private static func ottaiSessionSpan(_ manager: OttaiCGMManager?) -> TimeInterval {
+        if let start = manager?.sessionStartDate, let expires = manager?.sessionExpiresAt {
+            return expires.timeIntervalSince(start)
+        }
+        return 15 * secondsOfDay
     }
 
     static var libreExpirationSeconds: TimeInterval? {
@@ -74,6 +85,8 @@ enum KnownPlugins {
             return (cgmManager as? LibreLoopCGMManager)?.state.activatedAt
         case EversenseCGMManager.pluginIdentifier:
             return (cgmManager as? EversenseCGMManager)?.state.activatedAt
+        case OttaiCGMManager.pluginIdentifier:
+            return (cgmManager as? OttaiCGMManager)?.sessionStartDate
         default:
             return nil
         }
@@ -102,6 +115,7 @@ enum KnownPlugins {
         case LibreTransmitterManagerV3.pluginIdentifier: return "libreTransmitter"
         case LibreLoopCGMManager.pluginIdentifier: return "libre3"
         case NightscoutRemoteCGM.pluginIdentifier: return "nightscout"
+        case OttaiCGMManager.pluginIdentifier: return "ottai"
         case MockCGMManager.pluginIdentifier: return "simulator"
         case MinimedPumpManager.pluginIdentifier: return "enlite"
         case AppGroupCGM.pluginIdentifier:
